@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>حالة المطلب — Stato della pratica</title>
+<style>
+  :root{--red:#c8102e;--tx:#1f2328;--tx2:#5b616b;--bg:#f4f5f7;--card:#fff;--line:#e4e6ea;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--tx);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.5;}
+  header{background:var(--red);color:#fff;text-align:center;padding:22px 16px 18px;}
+  header h1{margin:0;font-size:20px;}
+  header p{margin:4px 0 0;font-size:13.5px;opacity:.9;}
+  main{max-width:520px;margin:-10px auto 30px;padding:0 14px;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 18px;box-shadow:0 4px 14px rgba(0,0,0,.05);}
+  .icon{font-size:46px;text-align:center;line-height:1;}
+  .stato-ar{font-size:21px;font-weight:700;text-align:center;margin:12px 0 2px;}
+  .stato-it{font-size:16px;text-align:center;color:var(--tx2);direction:ltr;margin:0 0 14px;}
+  .det{border-top:1px solid var(--line);padding-top:12px;font-size:14px;}
+  .det div{display:flex;justify-content:space-between;gap:10px;padding:3px 0;}
+  .det span:first-child{color:var(--tx2);}
+  .det .ltr{direction:ltr;}
+  .msg{border-radius:10px;padding:12px 14px;margin:14px 0 0;font-size:14.5px;}
+  .msg p{margin:0;}
+  .msg p+p{margin-top:6px;direction:ltr;text-align:left;color:var(--tx2);font-size:13.5px;}
+  .attesa .msg{background:#fff8e6;border:1px solid #f3d98a;}
+  .pronto .msg{background:#ecfdf3;border:1px solid #a6e3bf;}
+  .contatto .msg{background:#eef4ff;border:1px solid #bcd0f7;}
+  .errore .msg{background:#fef2f2;border:1px solid #f5c2c2;}
+  .btn{display:block;text-align:center;margin:16px 0 0;padding:13px 14px;border-radius:10px;background:var(--red);color:#fff;text-decoration:none;font-weight:700;font-size:16px;}
+  .btn small{display:block;font-weight:400;font-size:13px;opacity:.9;direction:ltr;}
+  footer{text-align:center;font-size:12.5px;color:var(--tx2);margin-top:18px;}
+  footer .ltr{direction:ltr;}
+  .spin{width:34px;height:34px;border:4px solid #eee;border-top-color:var(--red);border-radius:50%;margin:10px auto;animation:g 0.9s linear infinite;}
+  @keyframes g{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+<header>
+  <h1>القنصلية العامة للجمهورية التونسية ببولونيا</h1>
+  <p>Consolato Generale della Repubblica Tunisina a Bologna</p>
+</header>
+<main>
+  <div class="card" id="card"><div class="spin"></div></div>
+  <footer>
+    <div>Viale Aldo Moro, 64 — 40127 Bologna</div>
+    <div class="ltr">Tel. +39 051 2845252 · ct.bologne@diplomatie.gov.tn</div>
+  </footer>
+</main>
+
+<script>
+/* ── da compilare dopo la pubblicazione dell'Apps Script «Stato pratiche» ── */
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxKXWahAY0Uwumxxriwym6RHK9a1E4l7YaIFQx1FAp2FtVI_Up9mJ9_8OcvWnMmuJlT/exec';
+const RITIRO_URL = 'https://constunbobooking.github.io/ritiro/';
+
+const SERVIZI = {
+  PAS: ['جواز السفر', 'Passaporto', true],
+  VIS: ['التأشيرة', 'Visto', true],
+  ESM: ['الإعفاء من الخدمة الوطنية', 'Esonero dal servizio militare', false],
+  RSM: ['تأجيل الخدمة الوطنية', 'Rinvio del servizio militare', false],
+  LNM: ['دفتر الملاحة البحرية', 'Libretto di navigazione', false],
+  FMF: ['بطاقة التحركات الحدودية', 'Scheda dei movimenti di frontiera', false],
+  BCJ: ['البطاقة عدد 3', 'Bollettino n. 3 (B3)', false],
+};
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const b64url = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+
+function mostra(cls, html){
+  const c = document.getElementById('card');
+  c.className = 'card ' + cls;
+  c.innerHTML = html;
+}
+
+function errore(ar, it){
+  mostra('errore', '<div class="icon">⚠️</div>'
+    + '<div class="stato-ar">' + ar + '</div><div class="stato-it">' + it + '</div>'
+    + '<div class="msg"><p>للاستفسار يرجى الاتصال بالقنصلية.</p><p>Per informazioni contatti il Consolato.</p></div>');
+}
+
+async function avvia(){
+  const q = new URLSearchParams(location.search);
+  const c = (q.get('c') || '').trim().toUpperCase();
+  const k = (q.get('k') || '').trim().toLowerCase();
+  const m = c.match(/^CONS-BO-(\d{4})-([A-Z]{3})-(\d{1,6})$/);
+  if(!m || !/^[0-9a-f]{24}$/.test(k))
+    return errore('رمز غير صالح', 'Codice non valido');
+
+  let d;
+  try{
+    const r = await fetch(SCRIPT_URL + '?action=stato&codice=' + encodeURIComponent(c) + '&firma=' + k + '&_=' + Date.now());
+    d = await r.json();
+  }catch(e){
+    return errore('تعذّر الاتصال، يرجى إعادة المحاولة لاحقاً', 'Servizio non raggiungibile, riprovi più tardi');
+  }
+  if(!d || !d.ok) return errore('رمز غير صالح', 'Codice non valido');
+
+  const sv = SERVIZI[m[2]] || ['مطلب', 'Pratica', false];
+  const det = '<div class="det">'
+    + '<div><span>الخدمة · Servizio</span><span style="text-align:left">' + esc(sv[0]) + '<br><span dir="ltr">' + esc(sv[1]) + '</span></span></div>'
+    + '<div><span>عدد المطلب · N° domanda</span><span class="ltr">' + esc(+m[3]) + ' / ' + esc(m[1]) + '</span></div>'
+    + '<div><span>الرمز · Codice</span><span class="ltr">' + esc(c) + '</span></div>'
+    + (d.aggiornato ? '<div><span>آخر تحديث · Aggiornato</span><span class="ltr">' + esc(d.aggiornato) + '</span></div>' : '')
+    + '</div>';
+
+  if(d.stato === 'pronto'){
+    const domanda = sv[2];   // passaporto e visto: domanda accettata; altri: documento pronto
+    const ar = domanda ? 'تمت الموافقة على مطلبكم' : 'الوثيقة جاهزة للاستلام';
+    const it = domanda ? 'Domanda accettata' : 'Documento pronto per il ritiro';
+    const link = RITIRO_URL + '?rt=' + b64url(c) + '.' + k;
+    mostra('pronto', '<div class="icon">✅</div>'
+      + '<div class="stato-ar">' + ar + '</div><div class="stato-it">' + it + '</div>' + det
+      + '<div class="msg"><p>يمكنكم الآن حجز موعد للحضور إلى القنصلية.</p><p>Ora può prenotare un appuntamento al Consolato.</p></div>'
+      + '<a class="btn" href="' + esc(link) + '">📅 احجز موعداً<small>Prenota l\'appuntamento</small></a>');
+  }else if(d.stato === 'contatto'){
+    mostra('contatto', '<div class="icon">✉️</div>'
+      + '<div class="stato-ar">تمّت الإجابة على مطلبكم</div><div class="stato-it">Risposta comunicata</div>' + det
+      + '<div class="msg"><p>تم إعلامكم بالردّ عبر البريد الإلكتروني أو واتساب. للاستفسار يرجى الاتصال بالقنصلية.</p>'
+      + '<p>L\'esito le è stato comunicato via email o WhatsApp. Per informazioni contatti il Consolato.</p></div>');
+  }else{
+    mostra('attesa', '<div class="icon">⏳</div>'
+      + '<div class="stato-ar">في الانتظار</div><div class="stato-it">In attesa</div>' + det
+      + '<div class="msg"><p>مطلبكم قيد المعالجة. سيتمّ إعلامكم عبر البريد الإلكتروني أو واتساب عندما يكون جاهزاً.</p>'
+      + '<p>La sua pratica è in lavorazione. Sarà avvisato via email o WhatsApp quando sarà pronta.</p></div>');
+  }
+}
+avvia();
+</script>
+</body>
+</html>
